@@ -411,6 +411,10 @@ _bridge_state(
        (int)gpGlobals->g.rgScene[gpGlobals->wNumScene - 1].wMapNum);
    APP(",\"party\":[%d,%d],\"dir\":%d", x, y, (int)gpGlobals->wPartyDirection);
    APP(",\"cash\":%d", (int)gpGlobals->dwCash);
+   // cv = gpGlobals->wCollectValue, the "collected enemy" value spent by
+   // opcode 0x0034 (item270 紫金葫蘆). Agent needs it to decide whether
+   // the gourd is worth using; absent on old builds is parsed as 0.
+   APP(",\"cv\":%d", (int)gpGlobals->wCollectValue);
    // inventory menu cursor: lets the agent drive the real item menu by keys
    APP(",\"icur\":%d", (int)gpGlobals->iCurInvMenuItem);
    // equip menu (PAL_EquipItemMenu): the item being worn and the member the
