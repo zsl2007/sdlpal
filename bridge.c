@@ -655,6 +655,29 @@ _bridge_state(
             APP("],\"psrole\":-1");
          }
       }
+      // 按【队伍下标】导出每名队员真实已学法术（PlayerRoles.rgwMagic[][role]）。
+      // pspells 只覆盖当前 UI 决策角色；CLASSIC 全员先决策后执行，Java
+      // RoundPlan 给后续 actor 评分时必须切到他自己的表，否则会把
+      // 李逍遥的气疗术 296 选给赵灵儿，打开法术菜单找不到目标只能空转。
+      APP(",\"spellsByPlr\":[");
+      {
+         int pidx;
+         for (pidx = 0; pidx <= gpGlobals->wMaxPartyMemberIndex; pidx++)
+         {
+            WORD role = gpGlobals->rgParty[pidx].wPlayerRole;
+            int first = 1, k;
+            APP("%s[", pidx ? "," : "");
+            for (k = 0; k < MAX_PLAYER_MAGICS; k++)
+            {
+               WORD w = gpGlobals->g.PlayerRoles.rgwMagic[k][role];
+               if (w == 0) continue;
+               APP("%s%d", first ? "" : ",", (int)w);
+               first = 0;
+            }
+            APP("]");
+         }
+      }
+      APP("]");
       APP("}");
    }
 
