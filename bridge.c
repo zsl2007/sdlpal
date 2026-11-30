@@ -604,7 +604,21 @@ _bridge_state(
             APP("%s[%d,%d]", j ? "," : "", pid,
                 (int)gpGlobals->g.rgObject[pid].poison.wPoisonLevel);
          }
-         APP("]}");
+         // USER：每次 dump 把【当前战场敌人的完整 ENEMY 数值真值】导出，
+         // Java 侧不需要预测，直接读实时值。ENEMY 是 35 个 WORD
+         // (global.h:258-292 / 70B)，用原始数组避免字段遗漏或命名漂移。
+         // sc = wScriptOnTurnStart/OnBattleEnd/OnReady（battle.h:89-91）。
+         APP("],\"ed\":[");
+         {
+            const WORD *pw = (const WORD *)&g_Battle.rgEnemy[i].e;
+            int nw = (int)(sizeof(ENEMY) / sizeof(WORD));
+            for (j = 0; j < nw; j++)
+               APP("%s%d", j ? "," : "", (int)pw[j]);
+         }
+         APP("],\"sc\":[%d,%d,%d]}",
+             (int)g_Battle.rgEnemy[i].wScriptOnTurnStart,
+             (int)g_Battle.rgEnemy[i].wScriptOnBattleEnd,
+             (int)g_Battle.rgEnemy[i].wScriptOnReady);
       }
       // mcur/mnum/mobj = which spell the magic menu is pointing at RIGHT
       // NOW. mobj is its OBJECT id (0 when the menu is closed), so an agent
