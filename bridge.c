@@ -604,7 +604,21 @@ _bridge_state(
             APP("%s[%d,%d]", j ? "," : "", pid,
                 (int)gpGlobals->g.rgObject[pid].poison.wPoisonLevel);
          }
-         APP("]}");
+         // USER：每次 dump 把【当前战场敌人的完整 ENEMY 数值真值】导出，
+         // Java 侧不需要预测，直接读实时值。ENEMY 是 35 个 WORD
+         // (global.h:258-292 / 70B)，用原始数组避免字段遗漏或命名漂移。
+         // sc = wScriptOnTurnStart/OnBattleEnd/OnReady（battle.h:89-91）。
+         APP("],\"ed\":[");
+         {
+            const WORD *pw = (const WORD *)&g_Battle.rgEnemy[i].e;
+            int nw = (int)(sizeof(ENEMY) / sizeof(WORD));
+            for (j = 0; j < nw; j++)
+               APP("%s%d", j ? "," : "", (int)pw[j]);
+         }
+         APP("],\"sc\":[%d,%d,%d]}",
+             (int)g_Battle.rgEnemy[i].wScriptOnTurnStart,
+             (int)g_Battle.rgEnemy[i].wScriptOnBattleEnd,
+             (int)g_Battle.rgEnemy[i].wScriptOnReady);
       }
       // mcur/mnum/mobj = which spell the magic menu is pointing at RIGHT
       // NOW. mobj is its OBJECT id (0 when the menu is closed), so an agent
@@ -655,6 +669,31 @@ _bridge_state(
             APP("],\"psrole\":-1");
          }
       }
+      // 按【队伍下标】导出每名在队队员的真实已学表（仅 obj id）。
+      // pspells 只覆盖当前 UI 决策角色；CLASSIC 全员先决策后执行，
+      // Java RoundPlan 给每名 actor 评分时必须用他自己的表。
+      // 剧情/等级/手卷都会改 PlayerRoles.rgwMagic[][role]，所以「已学」
+      // 必须在线读；法术的 MP/伤害/五行是 DATA.MKF 静态值，Java 侧用
+      // combat_policy.json#spellDetail，不从这里导出，避免剧情影响口径。
+      APP(",\"spellsByPlr\":[");
+      {
+         int pidx;
+         for (pidx = 0; pidx <= gpGlobals->wMaxPartyMemberIndex; pidx++)
+         {
+            WORD role = (WORD)gpGlobals->rgParty[pidx].wPlayerRole;
+            int first = 1, k;
+            APP("%s[", pidx ? "," : "");
+            for (k = 0; k < MAX_PLAYER_MAGICS; k++)
+            {
+               WORD w = gpGlobals->g.PlayerRoles.rgwMagic[k][role];
+               if (w == 0) continue;
+               APP("%s%d", first ? "" : ",", (int)w);
+               first = 0;
+            }
+            APP("]");
+         }
+      }
+      APP("]");
       APP("}");
    }
 
