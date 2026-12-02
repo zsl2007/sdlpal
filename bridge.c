@@ -515,9 +515,13 @@ _bridge_state(
              (int)gpGlobals->g.PlayerRoles.rgwMaxMP[r],
              (int)gpGlobals->g.PlayerRoles.rgwLevel[r],
              mask,
-             (int)gpGlobals->g.PlayerRoles.rgwAttackStrength[r],
-             (int)gpGlobals->g.PlayerRoles.rgwMagicStrength[r],
-             (int)gpGlobals->g.PlayerRoles.rgwDefense[r]);
+             /* USER「装备效果要进普攻评价」：PAL_GetPlayerXxxStrength/
+                Defense 会把 rgEquipmentEffect 的装备加成叠进去
+                (global.c:1736/1768/1800)。此前只 dump 基础值，
+                Java EnemyTruthDamage.physicalDamage 系统性低估普攻。 */
+             (int)PAL_GetPlayerAttackStrength(r),
+             (int)PAL_GetPlayerMagicStrength(r),
+             (int)PAL_GetPlayerDefense(r));
          // what each of the 6 body slots holds (0 = bare); a plot that
          // needs a worn item can only test the bag, so the agent has to
          // see this to know what to take off
