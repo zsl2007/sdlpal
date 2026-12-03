@@ -415,6 +415,25 @@ _bridge_state(
    // opcode 0x0034 (item270 紫金葫蘆). Agent needs it to decide whether
    // the gourd is worth using; absent on old builds is parsed as 0.
    APP(",\"cv\":%d", (int)gpGlobals->wCollectValue);
+   // USER「战场五灵按引擎公式计算」：dump 当前战场编号与
+   // BATTLEFIELD.rgsMagicEffect[5]（global.h:377-381 / fight.c:274-277）。
+   // 战斗前由脚本 opcode 0x004A 设定，每场固定、非帧内变化。
+   // Java/离线据此按引擎公式 `*= 10 + effect; /= 10` 折减法术伤害。
+   {
+      int bf = (int)gpGlobals->wNumBattleField;
+      APP(",\"bf\":%d", bf);
+      if (bf >= 0 && bf < (int)gpGlobals->g.nBattleField &&
+         gpGlobals->g.lprgBattleField != NULL)
+      {
+         const SHORT *e = gpGlobals->g.lprgBattleField[bf].rgsMagicEffect;
+         APP(",\"bfe\":[%d,%d,%d,%d,%d]",
+             (int)e[0], (int)e[1], (int)e[2], (int)e[3], (int)e[4]);
+      }
+      else
+      {
+         APP(",\"bfe\":[0,0,0,0,0]");
+      }
+   }
    // inventory menu cursor: lets the agent drive the real item menu by keys
    APP(",\"icur\":%d", (int)gpGlobals->iCurInvMenuItem);
    // equip menu (PAL_EquipItemMenu): the item being worn and the member the
@@ -496,9 +515,13 @@ _bridge_state(
              (int)gpGlobals->g.PlayerRoles.rgwMaxMP[r],
              (int)gpGlobals->g.PlayerRoles.rgwLevel[r],
              mask,
-             (int)gpGlobals->g.PlayerRoles.rgwAttackStrength[r],
-             (int)gpGlobals->g.PlayerRoles.rgwMagicStrength[r],
-             (int)gpGlobals->g.PlayerRoles.rgwDefense[r]);
+             /* USER「装备效果要进普攻评价」：PAL_GetPlayerXxxStrength/
+                Defense 会把 rgEquipmentEffect 的装备加成叠进去
+                (global.c:1736/1768/1800)。此前只 dump 基础值，
+                Java EnemyTruthDamage.physicalDamage 系统性低估普攻。 */
+             (int)PAL_GetPlayerAttackStrength(r),
+             (int)PAL_GetPlayerMagicStrength(r),
+             (int)PAL_GetPlayerDefense(r));
          // what each of the 6 body slots holds (0 = bare); a plot that
          // needs a worn item can only test the bag, so the agent has to
          // see this to know what to take off
