@@ -541,6 +541,57 @@ _bridge_state(
             APP("%s[%d,%d]", j ? "," : "", pid,
                 (int)gpGlobals->g.rgObject[pid].poison.wPoisonLevel);
          }
+         // USER「要 dump 出当前战斗的敌我的全部属性」：敌人侧已有
+         // "ed" 完整 ENEMY 数值表（35 WORD 原始数组）；我方这里对称
+         // 导出 "pr"，按 global.h PLAYERROLES 字段顺序取 [r]，避免
+         // 字段遗漏或命名漂移。"dex" 单独给含装备加成的
+         // PAL_GetPlayerDexterity，供行动序/身法判据直接消费。
+         // pr 索引契约（Java Role.prAt）：
+         //  0..10  avatar/spriteBattle/spriteScene/name/attackAll/
+         //          unknown1/level/maxHP/maxMP/HP/MP
+         //  11..16 atk/mag/def/dex/fleeRate/poisonRes (基础值)
+         //  17..21 elementalResistance[0..4]
+         //  22..27 unknown2/unknown3/unknown4/coveredBy/
+         //          walkFrames/cooperativeMagic
+         //  28..31 atk/mag/def/dex (含 rgEquipmentEffect 装备加成)
+         APP("],\"dex\":%d,\"pr\":[",
+             (int)PAL_GetPlayerDexterity(r));
+         {
+            PLAYERROLES *pr = &gpGlobals->g.PlayerRoles;
+            APP("%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d",
+                (int)pr->rgwAvatar[r],
+                (int)pr->rgwSpriteNumInBattle[r],
+                (int)pr->rgwSpriteNum[r],
+                (int)pr->rgwName[r],
+                (int)pr->rgwAttackAll[r],
+                (int)pr->rgwUnknown1[r],
+                (int)pr->rgwLevel[r],
+                (int)pr->rgwMaxHP[r],
+                (int)pr->rgwMaxMP[r],
+                (int)pr->rgwHP[r],
+                (int)pr->rgwMP[r]);
+            APP(",%d,%d,%d,%d,%d,%d",
+                (int)pr->rgwAttackStrength[r],
+                (int)pr->rgwMagicStrength[r],
+                (int)pr->rgwDefense[r],
+                (int)pr->rgwDexterity[r],
+                (int)pr->rgwFleeRate[r],
+                (int)pr->rgwPoisonResistance[r]);
+            for (j = 0; j < NUM_MAGIC_ELEMENTAL; j++)
+               APP(",%d", (int)pr->rgwElementalResistance[j][r]);
+            APP(",%d,%d,%d,%d,%d,%d",
+                (int)pr->rgwUnknown2[r],
+                (int)pr->rgwUnknown3[r],
+                (int)pr->rgwUnknown4[r],
+                (int)pr->rgwCoveredBy[r],
+                (int)pr->rgwWalkFrames[r],
+                (int)pr->rgwCooperativeMagic[r]);
+            APP(",%d,%d,%d,%d",
+                (int)PAL_GetPlayerAttackStrength(r),
+                (int)PAL_GetPlayerMagicStrength(r),
+                (int)PAL_GetPlayerDefense(r),
+                (int)PAL_GetPlayerDexterity(r));
+         }
          APP("]}");
       }
    }
