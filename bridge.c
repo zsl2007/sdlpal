@@ -788,6 +788,33 @@ _bridge_state(
    }
    APP("]}");
 
+   // USER「酒神咒剩余次数 / 全队已学法术」：magic.mspells 只是当前打开的
+   // 法术菜单内容，WORLD 态不可靠。这里直接导出 PlayerRoles.rgwMagic[][]
+   // 的全队并集，以及酒神咒(obj370)真实计数器 wScriptOnSuccess
+   // (42142 -> 42150 共 9 次，0x0001 每施放一次自推进一行)。
+   APP(",\"learned\":[");
+   {
+      int first = 1;
+      for (i = 0; i < MAX_PLAYER_MAGICS * MAX_PLAYER_ROLES; i++)
+      {
+         WORD w = gpGlobals->g.PlayerRoles.rgwMagic
+            [i / MAX_PLAYER_ROLES][i % MAX_PLAYER_ROLES];
+         if (w != 0)
+         {
+            APP("%s%d", first ? "" : ",", (int)w);
+            first = 0;
+         }
+      }
+   }
+   APP("]");
+   {
+      int succ = (int)gpGlobals->g.rgObject[370].magic.wScriptOnSuccess;
+      int remaining = 9 - (succ - 42142);
+      if (remaining < 0) remaining = 0;
+      if (remaining > 9) remaining = 9;
+      APP(",\"wineGodRemaining\":%d", remaining);
+   }
+
    APP("}");
 #undef APP
    return used;
