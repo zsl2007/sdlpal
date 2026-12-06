@@ -38,6 +38,8 @@ extern int  PAL_MagicMenuIsOpen(VOID);
 extern int  PAL_ItemUseMenuCursor(VOID);
 extern WORD PAL_ItemUseMenuRole(VOID);
 extern int  PAL_ItemUseMenuActive(VOID);
+// uigame.c: PAL_InGameMagicMenu 受术者选择光标（-1 = 不在该菜单）。
+extern int  PAL_MagicTargetCursor(VOID);
 // ui.c: PAL_ReadMenu 的通用菜单光标（YES/NO / Triple / Switch / 商店…）。
 // cnum>0 表示菜单真的开着，比只覆盖 PAL_ConfirmMenu 的 cfm 更完整。
 extern int  PAL_MenuCursor(VOID);
@@ -541,6 +543,57 @@ _bridge_state(
             APP("%s[%d,%d]", j ? "," : "", pid,
                 (int)gpGlobals->g.rgObject[pid].poison.wPoisonLevel);
          }
+         // USER「要 dump 出当前战斗的敌我的全部属性」：敌人侧已有
+         // "ed" 完整 ENEMY 数值表（35 WORD 原始数组）；我方这里对称
+         // 导出 "pr"，按 global.h PLAYERROLES 字段顺序取 [r]，避免
+         // 字段遗漏或命名漂移。"dex" 单独给含装备加成的
+         // PAL_GetPlayerDexterity，供行动序/身法判据直接消费。
+         // pr 索引契约（Java Role.prAt）：
+         //  0..10  avatar/spriteBattle/spriteScene/name/attackAll/
+         //          unknown1/level/maxHP/maxMP/HP/MP
+         //  11..16 atk/mag/def/dex/fleeRate/poisonRes (基础值)
+         //  17..21 elementalResistance[0..4]
+         //  22..27 unknown2/unknown3/unknown4/coveredBy/
+         //          walkFrames/cooperativeMagic
+         //  28..31 atk/mag/def/dex (含 rgEquipmentEffect 装备加成)
+         APP("],\"dex\":%d,\"pr\":[",
+             (int)PAL_GetPlayerDexterity(r));
+         {
+            PLAYERROLES *pr = &gpGlobals->g.PlayerRoles;
+            APP("%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d",
+                (int)pr->rgwAvatar[r],
+                (int)pr->rgwSpriteNumInBattle[r],
+                (int)pr->rgwSpriteNum[r],
+                (int)pr->rgwName[r],
+                (int)pr->rgwAttackAll[r],
+                (int)pr->rgwUnknown1[r],
+                (int)pr->rgwLevel[r],
+                (int)pr->rgwMaxHP[r],
+                (int)pr->rgwMaxMP[r],
+                (int)pr->rgwHP[r],
+                (int)pr->rgwMP[r]);
+            APP(",%d,%d,%d,%d,%d,%d",
+                (int)pr->rgwAttackStrength[r],
+                (int)pr->rgwMagicStrength[r],
+                (int)pr->rgwDefense[r],
+                (int)pr->rgwDexterity[r],
+                (int)pr->rgwFleeRate[r],
+                (int)pr->rgwPoisonResistance[r]);
+            for (j = 0; j < NUM_MAGIC_ELEMENTAL; j++)
+               APP(",%d", (int)pr->rgwElementalResistance[j][r]);
+            APP(",%d,%d,%d,%d,%d,%d",
+                (int)pr->rgwUnknown2[r],
+                (int)pr->rgwUnknown3[r],
+                (int)pr->rgwUnknown4[r],
+                (int)pr->rgwCoveredBy[r],
+                (int)pr->rgwWalkFrames[r],
+                (int)pr->rgwCooperativeMagic[r]);
+            APP(",%d,%d,%d,%d",
+                (int)PAL_GetPlayerAttackStrength(r),
+                (int)PAL_GetPlayerMagicStrength(r),
+                (int)PAL_GetPlayerDefense(r),
+                (int)PAL_GetPlayerDexterity(r));
+         }
          APP("]}");
       }
    }
@@ -735,7 +788,34 @@ _bridge_state(
    {
       APP("%s%d", i ? "," : "", (int)PAL_MagicMenuSpell(i));
    }
-   APP("]}");
+   APP("],\"mtarget\":%d}", PAL_MagicTargetCursor());
+
+   // USER「酒神咒剩余次数 / 全队已学法术」：magic.mspells 只是当前打开的
+   // 法术菜单内容，WORLD 态不可靠。这里直接导出 PlayerRoles.rgwMagic[][]
+   // 的全队并集，以及酒神咒(obj370)真实计数器 wScriptOnSuccess
+   // (42142 -> 42150 共 9 次，0x0001 每施放一次自推进一行)。
+   APP(",\"learned\":[");
+   {
+      int first = 1;
+      for (i = 0; i < MAX_PLAYER_MAGICS * MAX_PLAYER_ROLES; i++)
+      {
+         WORD w = gpGlobals->g.PlayerRoles.rgwMagic
+            [i / MAX_PLAYER_ROLES][i % MAX_PLAYER_ROLES];
+         if (w != 0)
+         {
+            APP("%s%d", first ? "" : ",", (int)w);
+            first = 0;
+         }
+      }
+   }
+   APP("]");
+   {
+      int succ = (int)gpGlobals->g.rgObject[370].magic.wScriptOnSuccess;
+      int remaining = 9 - (succ - 42142);
+      if (remaining < 0) remaining = 0;
+      if (remaining > 9) remaining = 9;
+      APP(",\"wineGodRemaining\":%d", remaining);
+   }
 
    APP("}");
 #undef APP
