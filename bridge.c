@@ -38,6 +38,8 @@ extern int  PAL_MagicMenuIsOpen(VOID);
 extern int  PAL_ItemUseMenuCursor(VOID);
 extern WORD PAL_ItemUseMenuRole(VOID);
 extern int  PAL_ItemUseMenuActive(VOID);
+// uigame.c: PAL_InGameMagicMenu 受术者选择光标（-1 = 不在该菜单）。
+extern int  PAL_MagicTargetCursor(VOID);
 // ui.c: PAL_ReadMenu 的通用菜单光标（YES/NO / Triple / Switch / 商店…）。
 // cnum>0 表示菜单真的开着，比只覆盖 PAL_ConfirmMenu 的 cfm 更完整。
 extern int  PAL_MenuCursor(VOID);
@@ -786,7 +788,7 @@ _bridge_state(
    {
       APP("%s%d", i ? "," : "", (int)PAL_MagicMenuSpell(i));
    }
-   APP("]}");
+   APP("],\"mtarget\":%d}", PAL_MagicTargetCursor());
 
    // USER「酒神咒剩余次数 / 全队已学法术」：magic.mspells 只是当前打开的
    // 法术菜单内容，WORLD 态不可靠。这里直接导出 PlayerRoles.rgwMagic[][]

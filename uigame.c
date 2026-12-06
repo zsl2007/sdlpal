@@ -23,6 +23,15 @@
 #include "bridge.h"
 
 static BOOL __buymenu_firsttime_render;
+// PAL_InGameMagicMenu 的受术者选择是自定义循环（不走 PAL_ReadMenu），
+// bridge 需要它的光标真值才能把法术治疗驱动成原子闭环。
+static int g_iMagicTargetCursor = -1;
+
+INT
+PAL_MagicTargetCursor(VOID)
+{
+   return g_iMagicTargetCursor;
+}
 
 static WORD GetSavedTimes(int iSaveSlot)
 {
@@ -773,8 +782,10 @@ start_magicmenu:
          WORD       wPlayer = 0;
          SDL_Rect   rect;
 
+         g_iMagicTargetCursor = 0;
          while (wPlayer != MENUITEM_VALUE_CANCELLED)
          {
+            g_iMagicTargetCursor = (int)wPlayer;
             //
             // Redraw the player info boxes first
             //
@@ -864,6 +875,7 @@ start_magicmenu:
 
                SDL_Delay(1);
             }
+            g_iMagicTargetCursor = -1;
          }
       }
 
@@ -879,6 +891,7 @@ start_magicmenu:
          y += 78;
       }
    }
+   g_iMagicTargetCursor = -1;
 }
 
 static VOID
