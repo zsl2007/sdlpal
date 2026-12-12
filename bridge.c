@@ -648,7 +648,20 @@ _bridge_state(
    // "hp" is current health; an enemy leaves the list when it falls (id 0).
    if (gpGlobals->fInBattle)
    {
-      APP(",\"battle\":{\"result\":%d,\"turn\":%d,"
+      // CLASSIC 决策周期真值（USER「准确判断回合情况」）：
+      // phase = g_Battle.Phase (kBattlePhaseSelectAction / PerformAction),
+      // pst   = 每个在队队员 rgPlayer[i].state
+      //         (kFighterWait 待决策 / kFighterCom 菜单已开 / kFighterAct 已提交)。
+      // fight.c:1418-1460 决策相位遍历 kFighterWait 开菜单，
+      // PAL_BattleCommitAction 结尾把 state 置 kFighterAct、UI 回 Wait；
+      // 全员提交后进入 PerformAction 构造 ActionQueue 统一执行。
+      // 旧版没有这两个字段时 Java 侧按 -1/空表零回归。
+      APP(",\"battle\":{\"phase\":%d,\"pst\":[", (int)g_Battle.Phase);
+      for (i = 0; i <= gpGlobals->wMaxPartyMemberIndex; i++)
+      {
+         APP("%s%d", i ? "," : "", (int)g_Battle.rgPlayer[i].state);
+      }
+      APP("],\"result\":%d,\"turn\":%d,"
           "\"ui\":%d,\"menu\":%d,\"sel\":%d,\"cur\":%d,\"plr\":%d,\"enemies\":[",
           (int)g_Battle.BattleResult, (int)g_Battle.wMaxEnemyIndex + 1,
           (int)g_Battle.UI.state, (int)g_Battle.UI.MenuState,
