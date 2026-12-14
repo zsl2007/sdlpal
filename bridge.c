@@ -1926,6 +1926,23 @@ _bridge_try_accept(
       return;
    }
    g_fEnabled = 1;
+#if !defined(_WIN32)
+   //
+   // The 2s SO_RCVTIMEO above exists ONLY to bound the handshake read
+   // (M226). _bridge_readline() treats recv()<=0 as "engine closed the
+   // connection", so leaving it on the session socket makes the bridge
+   // drop the agent whenever one batch takes >2s to arrive -- e.g. a
+   // JDK 8 (Rosetta x86_64) agent parsing a full dump. Reset it to
+   // blocking as soon as the handshake succeeded.
+   //
+   {
+      struct timeval tv;
+      tv.tv_sec = 0;
+      tv.tv_usec = 0;
+      setsockopt(g_sock, SOL_SOCKET, SO_RCVTIMEO,
+                 (const void *)&tv, sizeof(tv));
+   }
+#endif
    fprintf(stderr, "[BRIDGE] handshake OK fd=%d\n", (int)g_sock);
    //
    // M226: the standalone frames computed dwTime (game.c) with the REAL
