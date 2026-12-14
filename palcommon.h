@@ -306,11 +306,17 @@ PAL_C_LINKAGE_END
 // wait is what gets the engine to thousands of frames per second. Normal
 // play is untouched.
 //
+// USER「人用键盘走路的时候，每次走的格有点大，总走不到想要的位置」：
+// PAL_UpdateParty() 每帧走 16,8（半格），而 game.h 定义 FPS=10、
+// FRAME_TIME=100ms。原实现固定只等 16ms，人玩时每秒走 60 半格
+// （30 格），比正常快 6 倍。人玩（无 agent）时用真实 FRAME_TIME；
+// agent 的 theatrical/cinematics 模式仍按原来的 16ms 节拍，零回归。
 #define PAL_DelayUntil(t) \
    PAL_ProcessEvent(); \
    if (!PAL_BridgeFast() || PAL_BridgeCinematics()) \
    { \
-      DWORD _dwUntil = SDL_GetTicks() + 16; \
+      DWORD _dwUntil = SDL_GetTicks() + \
+         (PAL_BridgeCinematics() ? 16 : 100); \
       while (!SDL_TICKS_PASSED(SDL_GetTicks(), _dwUntil)) \
       { \
          PAL_ProcessEvent(); \
